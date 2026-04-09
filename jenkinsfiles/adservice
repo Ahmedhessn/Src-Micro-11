@@ -2,12 +2,12 @@ pipeline {
     agent any 
 
     environment {
-        GIT_REPO_NAME = "E-Commerce-Application-Microservice"
         GIT_EMAIL = "ahmed.hessn1212@gmail.com"
         GIT_USER_NAME = "Ahmedhessn"
         IMAGE_NAME = "adservice"
         REPO_URL = "503459125797.dkr.ecr.us-east-1.amazonaws.com/adservice"
         YAML_FILE = "adservice.yaml"
+        K8S_REPO = "https://github.com/Ahmedhessn/K8s-CD-files.git"
     }
 
     stages {
@@ -19,7 +19,7 @@ pipeline {
 
         stage('Checkout from Git') {
             steps {
-                git branch: 'main', url: 'https://github.com/Ahmedhessn/E-Commerce-Application-Microservice.git'
+                checkout scm
             }
         }
 
@@ -49,22 +49,37 @@ pipeline {
 
         stage('Update Deployment file') {
     steps {
-        dir('kubernetes-files') {
-            withCredentials([usernamePassword(credentialsId: 'my-git-pattoken', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
-                sh """
-                    git config user.email "ahmed.hessn1212@gmail.com"
-                    git config user.name "Ahmedhessn"
+        withCredentials([usernamePassword(credentialsId: 'my-git-pattoken', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+            sh """
+                set -e
 
-                    sed -i 's#image:.*#image: 503459125797.dkr.ecr.us-east-1.amazonaws.com/adservice:${BUILD_NUMBER}#g' adservice.yaml
+                ASKPASS_PATH="${WORKSPACE}/.git-askpass.sh"
+                cat > "${ASKPASS_PATH}" <<'EOF'
+#!/bin/sh
+case "$1" in
+  *Username*) echo "$GIT_USER" ;;
+  *Password*) echo "$GIT_PASS" ;;
+  *) echo ;;
+esac
+EOF
+                chmod 700 "${ASKPASS_PATH}"
 
-                    git add adservice.yaml
-                    git commit -m "Update adservice Image to version ${BUILD_NUMBER}" || echo "No changes to commit"
+                rm -rf k8s-cd
+                GIT_ASKPASS="${ASKPASS_PATH}" GIT_TERMINAL_PROMPT=0 git clone "${K8S_REPO}" k8s-cd
+                test -d k8s-cd/kubernetes-files
+                cd k8s-cd/kubernetes-files
 
-                    git remote set-url origin https://${GIT_USER}:${GIT_PASS}@github.com/Ahmedhessn/E-Commerce-Application-Microservice.git
-                    git push origin main
-                """
-                }
-            }
+                git config user.email "${GIT_EMAIL}"
+                git config user.name "${GIT_USER_NAME}"
+
+                sed -i 's#image:.*#image: 503459125797.dkr.ecr.us-east-1.amazonaws.com/adservice:${BUILD_NUMBER}#g' ${YAML_FILE}
+
+                git add ${YAML_FILE}
+                git commit -m "Update adservice image to ${BUILD_NUMBER}" || echo "No changes to commit"
+
+                git remote set-url origin "https://github.com/Ahmedhessn/K8s-CD-files.git"
+                GIT_ASKPASS="${ASKPASS_PATH}" GIT_TERMINAL_PROMPT=0 git push origin HEAD:main
+            """
         }
     }
     }
