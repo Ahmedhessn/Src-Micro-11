@@ -53,11 +53,11 @@ pipeline {
         stage("ECR Image Pushing") {
             steps {
                 script {
-                    sh '''
+                    sh """
                     aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 503459125797.dkr.ecr.us-east-1.amazonaws.com
-                    docker tag adservice:latest 503459125797.dkr.ecr.us-east-1.amazonaws.com/adservice:${BUILD_NUMBER}
-                    docker push 503459125797.dkr.ecr.us-east-1.amazonaws.com/adservice:${BUILD_NUMBER}
-                    '''
+                    docker tag ${env.IMAGE_NAME + ':latest'} 503459125797.dkr.ecr.us-east-1.amazonaws.com/${env.IMAGE_NAME + ':' + env.BUILD_NUMBER}
+                    docker push 503459125797.dkr.ecr.us-east-1.amazonaws.com/${env.IMAGE_NAME + ':' + env.BUILD_NUMBER}
+                    """
                 }
             }
         }
@@ -68,8 +68,7 @@ pipeline {
             sh """
                 set -e
 
-                ASKPASS_PATH="${WORKSPACE}/.git-askpass.sh"
-                cat > "\$ASKPASS_PATH" <<'EOF'
+                cat > "${WORKSPACE}/.git-askpass.sh" <<'EOF'
 #!/bin/sh
 case "\$1" in
   *Username*) echo "\$GIT_USER" ;;
@@ -77,10 +76,10 @@ case "\$1" in
   *) echo ;;
 esac
 EOF
-                chmod 700 "\$ASKPASS_PATH"
+                chmod 700 "${WORKSPACE}/.git-askpass.sh"
 
                 rm -rf k8s-cd
-                GIT_ASKPASS="\$ASKPASS_PATH" GIT_TERMINAL_PROMPT=0 git clone "${K8S_REPO}" k8s-cd
+                GIT_ASKPASS="${WORKSPACE}/.git-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone "${K8S_REPO}" k8s-cd
                 test -d k8s-cd/kubernetes-files
                 cd k8s-cd/kubernetes-files
 
@@ -93,7 +92,7 @@ EOF
                 git commit -m "Update adservice image to ${BUILD_NUMBER}" || echo "No changes to commit"
 
                 git remote set-url origin "https://github.com/Ahmedhessn/K8s-CD-files.git"
-                GIT_ASKPASS="\$ASKPASS_PATH" GIT_TERMINAL_PROMPT=0 git push origin HEAD:main
+                GIT_ASKPASS="${WORKSPACE}/.git-askpass.sh" GIT_TERMINAL_PROMPT=0 git push origin HEAD:main
             """
         }
     }
