@@ -29,7 +29,7 @@ pipeline {
                     dir('src/adservice') {
                         sh 'docker system prune -f'
                         sh 'docker container prune -f'
-                        sh 'docker build -t adservice .'
+                        sh "docker build -t ${env.IMAGE_NAME} ."
                     }
                 }
             }
@@ -44,7 +44,7 @@ pipeline {
                           ghcr.io/aquasecurity/trivy:0.69.3 image \\
                           --severity HIGH,CRITICAL \\
                           --exit-code 1 \\
-                          ${IMAGE_NAME + ':latest'}
+                          ${env.IMAGE_NAME + ':latest'}
                     """
                 }
             }
@@ -69,7 +69,7 @@ pipeline {
                 set -e
 
                 ASKPASS_PATH="${WORKSPACE}/.git-askpass.sh"
-                cat > "\${ASKPASS_PATH}" <<'EOF'
+                cat > "\$ASKPASS_PATH" <<'EOF'
 #!/bin/sh
 case "\$1" in
   *Username*) echo "\$GIT_USER" ;;
@@ -77,10 +77,10 @@ case "\$1" in
   *) echo ;;
 esac
 EOF
-                chmod 700 "\${ASKPASS_PATH}"
+                chmod 700 "\$ASKPASS_PATH"
 
                 rm -rf k8s-cd
-                GIT_ASKPASS="\${ASKPASS_PATH}" GIT_TERMINAL_PROMPT=0 git clone "${K8S_REPO}" k8s-cd
+                GIT_ASKPASS="\$ASKPASS_PATH" GIT_TERMINAL_PROMPT=0 git clone "${K8S_REPO}" k8s-cd
                 test -d k8s-cd/kubernetes-files
                 cd k8s-cd/kubernetes-files
 
@@ -93,7 +93,7 @@ EOF
                 git commit -m "Update adservice image to ${BUILD_NUMBER}" || echo "No changes to commit"
 
                 git remote set-url origin "https://github.com/Ahmedhessn/K8s-CD-files.git"
-                GIT_ASKPASS="\${ASKPASS_PATH}" GIT_TERMINAL_PROMPT=0 git push origin HEAD:main
+                GIT_ASKPASS="\$ASKPASS_PATH" GIT_TERMINAL_PROMPT=0 git push origin HEAD:main
             """
         }
     }
