@@ -44,7 +44,7 @@ pipeline {
                           ghcr.io/aquasecurity/trivy:0.69.3 image \\
                           --severity HIGH,CRITICAL \\
                           --exit-code 1 \\
-                          ${IMAGE_NAME}:latest
+                          ${IMAGE_NAME + ':latest'}
                     """
                 }
             }
