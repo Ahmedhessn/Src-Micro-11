@@ -30,6 +30,9 @@ pipeline {
             steps {
                 script {
                     dir("${DOCKER_DIR}") {
+                        sh "docker builder prune -af || true"
+                        sh "docker image prune -af || true"
+                        sh "docker system prune -f || true"
                         sh "docker build -t ${IMAGE_NAME} ."
                     }
                 }
