@@ -15,6 +15,7 @@
 FROM node:20-alpine3.23 as base
 
 RUN apk upgrade --no-cache
+RUN npm install -g npm@11.12.1 && npm cache clean --force
 
 FROM base as builder
 
