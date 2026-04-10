@@ -12,7 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM python:3.10.8-slim@sha256:abf96998af340975c26177b900c10cfb40716c985325303c063736f0f5cf3171 as base
+FROM python:3.10-slim as base
+
+RUN apt-get -qq update \
+    && apt-get -y upgrade \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM base as builder
 

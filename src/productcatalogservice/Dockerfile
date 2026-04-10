@@ -26,8 +26,9 @@ COPY . .
 ARG SKAFFOLD_GO_GCFLAGS
 RUN go build -gcflags="${SKAFFOLD_GO_GCFLAGS}" -o /productcatalogservice .
 
-FROM alpine:3.18.4@sha256:eece025e432126ce23f223450a0326fbebde39cdf496a85d8c016293fc851978
-RUN apk add --no-cache ca-certificates
+FROM alpine:3.23
+RUN apk add --no-cache ca-certificates \
+    && apk upgrade --no-cache
 
 WORKDIR /src
 COPY --from=builder /productcatalogservice ./server
