@@ -1,6 +1,6 @@
 module github.com/GoogleCloudPlatform/microservices-demo/src/checkoutservice
 
-go 1.24
+go 1.25
 
 require (
 	cloud.google.com/go/profiler v0.3.1
